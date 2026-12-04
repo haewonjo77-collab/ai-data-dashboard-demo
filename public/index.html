@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Data Dashboard · 리서치 허브 데모</title>
+<style>
+  :root{
+    --sidebar-bg:#12172B;--sidebar-text:#AEB4C7;--sidebar-active:#1E2540;
+    --bg:#F5F6F9;--card:#FFFFFF;--border:#E4E7ED;--text-main:#1B1F2B;--text-sub:#6B7280;
+    --accent:#3454D1;--accent-soft:#EAEEFC;--green:#2FB380;--red:#E15252;--gray-soft:#EEF0F3;--radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',sans-serif;background:var(--bg);color:var(--text-main)}
+  .app{display:flex;height:100vh}.sidebar{width:240px;flex-shrink:0;background:var(--sidebar-bg);color:var(--sidebar-text);padding:22px 16px;display:flex;flex-direction:column;gap:22px;overflow-y:auto}
+  .brand{display:flex;align-items:center;gap:8px;color:#fff;font-weight:700;font-size:16px;padding:0 6px}.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+  .nav,.chip-list{display:flex;flex-direction:column;gap:2px}.nav button,.chip-item{all:unset;cursor:pointer;border-radius:8px;display:flex;align-items:center;color:var(--sidebar-text)}
+  .nav button{padding:10px 12px;font-size:14px;gap:10px}.nav button:hover,.nav button.active,.chip-item:hover{background:var(--sidebar-active);color:#fff}.nav button.active{font-weight:600}
+  .sidebar-section-title{font-size:11px;color:#6B7180;text-transform:uppercase;letter-spacing:.04em;padding:0 12px;margin-bottom:2px}
+  .chip-item{padding:8px 12px;font-size:13.5px;justify-content:space-between}.chip-item.active{background:var(--accent);color:#fff}.chip-count{font-size:11.5px;opacity:.7}
+  .content-area{flex:1;display:flex;flex-direction:column;min-width:0}.topbar{display:flex;align-items:center;gap:12px;padding:14px 26px;background:#fff;border-bottom:1px solid var(--border)}
+  .topbar h1{font-size:17px;margin:0;margin-right:8px;white-space:nowrap}.search-box{flex:1;max-width:320px;display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px}
+  .search-box input{all:unset;flex:1;font-size:13.5px}select.filter-select{border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13.5px;background:#fff;color:var(--text-main)}
+  .spacer{flex:1}button{font-family:inherit}.btn-primary,.btn-ghost,.btn-soft,.btn-danger,.btn-ghost-sm,.icon-btn,.link-btn{all:unset;cursor:pointer;border-radius:8px;font-size:13.5px}
+  .btn-primary{background:var(--accent);color:#fff;font-weight:600;padding:9px 16px}.btn-ghost{padding:9px 16px;color:var(--text-sub);border:1px solid var(--border)}
+  .btn-soft{padding:7px 12px;color:var(--accent);background:var(--accent-soft);font-weight:600}.btn-danger{padding:7px 12px;color:#fff;background:var(--red);font-weight:600}
+  .btn-ghost-sm{font-size:12.5px;color:var(--text-sub);padding:6px 10px}.btn-ghost-sm:hover{background:var(--bg)}.icon-btn{font-size:13px;color:var(--text-sub);padding:5px 7px}.icon-btn:hover,.link-btn:hover{color:var(--accent)}.link-btn{font-size:12.5px;color:var(--accent);font-weight:600}
+  .main-scroll{flex:1;overflow-y:auto;padding:24px 26px 60px}.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px}
+  .summary-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px}.summary-card .label{font-size:12.5px;color:var(--text-sub);margin-bottom:8px}.summary-card .value{font-size:24px;font-weight:700}
+  .section-header{display:flex;align-items:center;gap:8px;margin:24px 0 12px}.section-header:first-child{margin-top:0}.section-header h2{font-size:14.5px;margin:0}.section-header .hint{font-size:12px;color:var(--text-sub)}
+  .widget-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:30px}.widget-card,.rcard,.panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius)}
+  .widget-card{padding:16px;display:flex;flex-direction:column;gap:10px;min-height:220px}.whead{display:flex;align-items:flex-start;gap:8px}.wtitle{font-size:14px;font-weight:700;flex:1;line-height:1.35}.wmeta{font-size:12px;color:var(--text-sub)}
+  .chart-select{width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 8px;font-size:12.5px;background:#fafbfc}.chart-box{height:132px;border-radius:8px;border:1px solid var(--border);background:#FAFBFC;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .chart-empty{height:132px;border-radius:8px;border:1.5px dashed var(--border);background:var(--bg);display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--text-sub);padding:8px}
+  .empty-widget-slot{border:1.5px dashed var(--border);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;min-height:220px;color:var(--text-sub);font-size:13px;flex-direction:column;gap:8px;cursor:pointer}
+  .card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}.rcard{padding:16px;display:flex;flex-direction:column;gap:10px}.rcard-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .rtitle{font-size:14.5px;font-weight:700;line-height:1.35;color:var(--text-main);text-decoration:none}.rtitle:hover{color:var(--accent);text-decoration:underline}.badge-row{display:flex;gap:6px;flex-wrap:wrap}
+  .badge{font-size:11px;padding:3px 9px;border-radius:999px;font-weight:600}.badge-cat{background:var(--accent-soft);color:var(--accent)}.badge-soft{background:var(--gray-soft);color:var(--text-sub)}
+  .rcard-insight{font-size:12.5px;color:var(--text-sub);min-height:18px;line-height:1.45}.rcard-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:2px}.owner-tag{font-size:12px;color:var(--text-sub)}
+  .manage-table{width:100%;border-collapse:collapse;background:var(--card);border-radius:var(--radius);overflow:hidden;border:1px solid var(--border)}.manage-table th{text-align:left;font-size:12px;color:var(--text-sub);background:#FAFBFC;padding:10px 14px;border-bottom:1px solid var(--border);font-weight:600}
+  .manage-table td{padding:10px 14px;font-size:13px;border-bottom:1px solid var(--border);vertical-align:middle}.manage-table tr:last-child td{border-bottom:none}.manage-table input[type=text],.manage-table textarea,.manage-table select,.field-group input,.field-group select,.field-group textarea{border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:13.5px;font-family:inherit;background:#fff}.manage-table input[type=text],.manage-table textarea{width:100%}
+  .empty-state{padding:40px 20px;text-align:center;color:var(--text-sub);font-size:13px}.panel{padding:16px;margin-bottom:18px}.panel-row{display:grid;grid-template-columns:1fr 160px auto;gap:8px;align-items:center;margin-bottom:12px}
+  .field-group{margin-top:16px}.field-group label{display:block;font-size:12.5px;font-weight:600;color:var(--text-sub);margin-bottom:6px}.field-group input,.field-group select,.field-group textarea{width:100%}.field-group textarea{resize:vertical;min-height:70px}.field-row{display:flex;gap:10px}.field-row .field-group{flex:1}
+  .modal-overlay{position:fixed;inset:0;background:rgba(15,18,32,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}.modal-overlay.show{display:flex}.modal{background:#fff;border-radius:14px;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;padding:24px}.modal.wide{max-width:880px}.modal h3{margin:0 0 4px;font-size:17px}.close-x{position:sticky;top:0;float:right;all:unset;cursor:pointer;font-size:18px;color:var(--text-sub)}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+  .review-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}.review-item{border:1px solid var(--border);border-radius:8px;padding:12px;background:#FAFBFC}.review-item h4{margin:0 0 8px;font-size:13.5px}.kv{display:grid;grid-template-columns:110px 1fr;gap:8px;font-size:13px;margin-top:8px}.kv span:first-child{color:var(--text-sub)}.fact-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}.fact-row{border:1px solid var(--border);border-radius:8px;padding:10px;background:#fff;font-size:13px;line-height:1.45}
+  .cross-panel{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto;gap:10px;align-items:end;margin-bottom:16px}.objective-text{font-size:13px;color:var(--text-sub);line-height:1.55;background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:12px}.filter-bar{display:flex;align-items:center;gap:8px;margin:-4px 0 14px}.filter-bar .search-box{max-width:320px}.filter-bar select{border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13.5px;background:#fff;color:var(--text-main)}.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:18px}.tab-btn{all:unset;cursor:pointer;padding:10px 14px;border-radius:8px 8px 0 0;font-size:13.5px;color:var(--text-sub);font-weight:600}.tab-btn:hover{background:#fff;color:var(--accent)}.tab-btn.active{background:#fff;color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}.tab-panel{min-height:0}.suggestion-list{display:flex;flex-direction:column;gap:8px}.suggestion-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.inline-warning{font-size:12px;color:#9A5B00;background:#FFF6E5;border:1px solid #F2D49B;border-radius:8px;padding:8px 10px;margin-bottom:10px}.data-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.data-item{border:1px solid var(--border);border-radius:8px;background:#fff;padding:12px}.data-item strong{font-size:13.5px}.data-item p{margin:6px 0 0;color:var(--text-sub);font-size:12.5px;line-height:1.45}
+  .draft-badge{display:inline-block;font-size:11px;font-weight:700;color:#9A5B00;background:#FFF6E5;border:1px solid #F2D49B;border-radius:999px;padding:2px 10px;margin-left:8px;vertical-align:middle}
+  .analysis-explain{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px;font-size:13px;line-height:1.65;color:var(--text-main)}
+  .analysis-explain h3{margin:0 0 8px;font-size:14.5px}
+  .dim-table{width:100%;border-collapse:collapse;margin:10px 0;font-size:12.5px}
+  .dim-table th,.dim-table td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+  .dim-table th{background:#FAFBFC;color:var(--text-sub);font-weight:600;width:220px}
+  .badge-confirm{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#E6F7EF;color:#1E8A5F}
+  .badge-limit{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#FFF6E5;color:#9A5B00}
+  .badge-mixed{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+  .badge-direct{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--gray-soft);color:var(--text-sub)}
+  .badge-indirect{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#EFE8FB;color:#7C4FD1}
+  .deep-dive-link{font-size:12px;color:var(--accent);font-weight:600}
+  .qa-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-bottom:14px}
+  .qa-card h4{margin:0 0 8px;font-size:13.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .qa-body{font-size:13px;line-height:1.65;color:var(--text-main)}
+  .qa-body ul{margin:6px 0;padding-left:18px}
+  .qa-num{display:inline-flex;color:#fff;background:var(--accent);border-radius:50%;width:20px;height:20px;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;flex-shrink:0}
+  .source-toggle{margin-top:10px;border-top:1px dashed var(--border);padding-top:8px}
+  .source-toggle summary{cursor:pointer;font-size:12px;color:var(--accent);font-weight:600;list-style:none}
+  .source-toggle summary::-webkit-details-marker{display:none}
+  .source-toggle summary::before{content:'▸ ';}
+  .source-toggle[open] summary::before{content:'▾ ';}
+  .source-body{margin-top:8px;font-size:12px;color:var(--text-sub);line-height:1.6}
+  .source-body code{background:#FAFBFC;border:1px solid var(--border);border-radius:4px;padding:1px 5px;font-size:11.5px}
+  .source-body pre{background:#12172B;color:#D6DEEF;border-radius:8px;padding:10px 12px;font-size:11.5px;overflow-x:auto;margin:6px 0 0;line-height:1.5}
+  .weekday-legend{display:flex;gap:14px;font-size:12px;color:var(--text-sub);margin-top:8px}
+  .weekday-legend span{display:inline-flex;align-items:center;gap:5px}
+  .weekday-legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+  .hidden{display:none!important}
+  .demo-banner{font-size:12.5px;line-height:1.5;color:var(--text-sub);background:var(--accent-soft);border-radius:8px;padding:9px 12px;margin-bottom:18px}
+  .chart-box svg{width:100%;height:100%}
+  .axis-chart{margin:0 0 16px}.axis-chart figcaption{font-size:13px;font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+  .axis-chart figcaption i{width:10px;height:10px;border-radius:3px;display:inline-block}.axis-chart figcaption span{font-weight:400;color:var(--text-sub);font-size:12px}
+  .axis-chart svg{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:8px;background:#FAFBFC}
+  .form-error{font-size:12.5px;color:#9B2C2C;background:#FDECEC;border:1px solid #F5C2C2;border-radius:8px;padding:9px 11px;margin-top:12px;line-height:1.5}
+  .result-badge{font-size:12px;font-weight:700;border-radius:8px;padding:8px 11px;margin-top:10px;background:#E6F7EF;color:#1E8A5F;line-height:1.5}.result-badge.example{background:#FFF6E5;color:#9A5B00}
+  .field-hint{font-size:11.5px;color:var(--text-sub);margin-top:4px}
+  button:disabled{opacity:.55;cursor:wait}
+  .close-x{float:right;padding:2px 6px}.manage-table th{white-space:nowrap}
+  .review-grid{grid-template-columns:minmax(0,1fr)}.review-item{min-width:0}.kv a,.kv strong{overflow-wrap:anywhere;min-width:0}
+  .topbar .btn-primary,.topbar .btn-ghost-sm{white-space:nowrap}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px}
+  @media(max-width:760px){
+    .app{flex-direction:column;height:auto;min-height:100vh}.sidebar{width:100%;padding:12px;gap:8px;position:sticky;top:0;z-index:20}
+    .nav{flex-direction:row;overflow-x:auto}.nav button{white-space:nowrap;padding:8px 10px;font-size:13px}
+    .topbar{flex-wrap:wrap;padding:14px}.main-scroll{padding:16px;overflow:visible}
+    .field-row,.cross-panel,.panel-row,.filter-bar{display:flex;flex-direction:column;align-items:stretch}.search-box{max-width:none}.modal{padding:18px}
+    .tabs{overflow-x:auto}.tab-btn{white-space:nowrap}.panel,#manageArticlesPanel{overflow-x:auto}.manage-table{min-width:560px}#manageArticlesPanel .manage-table{min-width:780px}#manageArticlesPanel td:first-child{min-width:220px}
+    .section-header{flex-wrap:wrap}.kv{grid-template-columns:80px minmax(0,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="brand"><span class="dot"></span>리서치 허브</div>
+    <div class="nav"><button id="navDashboard" class="active" onclick="switchView('dashboard')">메인 대시보드</button><button id="navCross" onclick="switchView('cross')">교차분석</button><button id="navManage" onclick="switchView('manage')">총괄 관리</button><button id="navAnalysis" onclick="switchView('analysis')">정량 데이터 분석 (초안)</button></div>
+  </div>
+  <div class="content-area">
+    <div class="topbar"><h1 id="viewTitle">메인 대시보드</h1><div class="spacer"></div><button class="btn-primary" onclick="openAddForm()">+ 리서치 링크 추가</button><button class="btn-ghost-sm" onclick="resetDemo()">데모 초기화</button></div>
+    <div class="main-scroll">
+      <div class="demo-banner">공개용 데모입니다. 화면의 회사·기사·수치는 모두 가상이며, 추가·수정한 내용은 이 브라우저에만 저장됩니다. ‘AI 분석’을 누르면 입력한 본문이 분석을 위해 OpenAI API로 전송되므로 개인정보나 비공개 자료는 넣지 마세요.</div>
+      <div id="dashboardView"><div class="summary-grid" id="summaryGrid"></div><div class="section-header"><h2>메인 지표 위젯</h2><span class="hint">정규화된 지표를 핀으로 고정해 비교합니다</span></div><div class="widget-grid" id="widgetGrid"></div><div class="section-header"><h2>전체 리서치</h2><span class="hint">이 필터는 아래 카드 목록에만 적용됩니다</span><div class="spacer"></div></div><div class="filter-bar"><div class="search-box"><span>⌕</span><input id="dashboardSearchInput" type="text" placeholder="기사 제목 검색" oninput="onDashboardFilterChange()"></div><select id="dashboardCategoryFilter" onchange="onDashboardFilterChange()"></select></div><div class="card-grid" id="researchGrid"></div></div>
+      <div id="crossView" class="hidden"><div class="section-header"><h2>교차분석</h2><span class="hint">지표 두 개를 골라 기사별/시점별 값을 함께 봅니다</span></div><div class="panel"><div class="cross-panel"><div class="field-group"><label>첫 번째 지표</label><select id="crossMetricA"></select></div><div class="field-group"><label>두 번째 지표</label><select id="crossMetricB"></select></div><button class="btn-primary" onclick="renderCrossAnalysis()">분석</button></div><div id="crossChart"></div><div id="crossText" class="objective-text hidden"></div></div></div>
+      <div id="manageView" class="hidden">
+        <div class="tabs"><button id="manageTabArticles" class="tab-btn active" onclick="switchManageTab('articles')">리서치 목록</button><button id="manageTabQuestions" class="tab-btn" onclick="switchManageTab('questions')">질문 관리</button><button id="manageTabMetrics" class="tab-btn" onclick="switchManageTab('metrics')">지표 관리</button><button id="manageTabCategories" class="tab-btn" onclick="switchManageTab('categories')">카테고리 관리</button><button id="manageTabInternal" class="tab-btn" onclick="switchManageTab('internal')">내부 데이터 목록(가상)</button></div>
+        <div id="manageArticlesPanel" class="tab-panel">
+        <div class="section-header"><h2>총괄 리서치 목록</h2><span class="hint">이 필터는 리서치 목록 테이블에만 적용됩니다</span></div>
+        <div class="filter-bar"><div class="search-box"><span>⌕</span><input id="manageSearchInput" type="text" placeholder="기사 제목 검색" oninput="onManageFilterChange()"></div><select id="manageCategoryFilter" onchange="onManageFilterChange()"></select></div>
+        <table class="manage-table"><thead><tr><th>제목</th><th>카테고리</th><th>담당자</th><th>출처</th><th>지표</th><th>사실</th><th style="width:96px"></th></tr></thead><tbody id="manageTbody"></tbody></table>
+        </div>
+        <div id="manageQuestionsPanel" class="tab-panel hidden">
+        <div class="section-header"><h2>리서치 질문 관리</h2><span class="hint">AI가 지표와 사실을 매핑할 기준입니다</span></div>
+        <div class="panel"><div class="panel-row"><input id="questionTextInput" type="text" placeholder="예) 경쟁사의 가격 정책은 어떻게 바뀌고 있는가?"><select id="questionCategorySelect"></select><button class="btn-soft" onclick="addQuestion()">질문 추가</button></div><table class="manage-table"><thead><tr><th>질문</th><th style="width:160px">카테고리</th><th style="width:90px">활성</th><th style="width:80px"></th></tr></thead><tbody id="questionTbody"></tbody></table></div>
+        </div>
+        <div id="manageMetricsPanel" class="tab-panel hidden">
+        <div class="section-header"><h2>지표 목록 관리</h2><span class="hint">지표명은 이 목록에서만 선택되며, 같은 지표끼리 자동 클러스터링됩니다</span></div>
+        <div class="panel"><div class="panel-row"><input id="metricNameInput" type="text" placeholder="예) 월간 활성 사용자 수"><input id="metricUnitInput" type="text" placeholder="기본 단위 예) 명"><button class="btn-soft" onclick="addMetricDefinition()">지표 추가</button></div><div class="field-group" style="margin-top:0;margin-bottom:12px"><input id="metricDescriptionInput" type="text" placeholder="지표 설명(선택)"></div><table class="manage-table"><thead><tr><th>지표명</th><th style="width:120px">기본 단위</th><th>설명</th><th style="width:90px">활성</th><th style="width:80px"></th></tr></thead><tbody id="metricTbody"></tbody></table></div>
+        </div>
+        <div id="manageCategoriesPanel" class="tab-panel hidden">
+        <div class="section-header"><h2>카테고리 관리</h2><span class="hint">리서치 기사 카테고리와 질문 카테고리를 같은 목록으로 관리합니다</span></div>
+        <div class="panel"><div id="categoryVariantNotice"></div><div class="panel-row"><input id="categoryNameInput" type="text" placeholder="예) 경쟁사/시장"><input id="categoryDescriptionInput" type="text" placeholder="설명(선택)"><button class="btn-soft" onclick="addCategory()">카테고리 추가</button></div><table class="manage-table"><thead><tr><th>카테고리명</th><th>설명</th><th style="width:90px">활성</th><th style="width:80px"></th></tr></thead><tbody id="categoryTbody"></tbody></table></div>
+        </div>
+        <div id="manageInternalPanel" class="tab-panel hidden">
+        <div class="section-header"><h2>내부 데이터 목록</h2><span class="hint">교차분석과 정량 분석에서 쓰는 가상 집계 테이블의 이름과 설명입니다</span></div>
+        <div class="panel"><div id="internalDataList" class="data-list"></div></div>
+        </div>
+      </div>
+      <div id="analysisView" class="hidden"><div id="analysisContent"></div></div>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="detailOverlay"><div class="modal wide"><span class="close-x" onclick="closeModal('detailOverlay')">x</span><div id="detailContent"></div></div></div>
+<div class="modal-overlay" id="addOverlay"><div class="modal" role="dialog" aria-label="리서치 추가"><span class="close-x" onclick="closeModal('addOverlay')">x</span><h3>리서치 링크 추가</h3>
+<div class="field-group"><label for="addSample">가상 기사 선택</label><select id="addSample" onchange="onSampleChange()"></select></div>
+<div class="field-group"><label for="addTitle">기사 제목</label><input type="text" id="addTitle" maxlength="200" placeholder="기사 제목"></div>
+<div class="field-group"><label for="addText">기사 본문</label><textarea id="addText" rows="8" maxlength="12000" oninput="updateTextCount()" placeholder="가상 기사를 고르거나, 분석할 본문을 직접 붙여 넣어주세요."></textarea><div class="field-hint" id="addTextCount"></div></div>
+<div class="field-group"><label for="addUrl">기사 URL (선택, 기록용)</label><input type="text" id="addUrl" maxlength="500" placeholder="https://example.com/news/article"><div class="field-hint">데모는 링크에 접속하지 않고 위 본문만 분석합니다.</div></div>
+<div class="field-row"><div class="field-group"><label for="addCategory">카테고리</label><select id="addCategory"></select></div><div class="field-group"><label for="addOwner">담당자</label><input type="text" id="addOwner" placeholder="이름 입력"></div></div>
+<div class="field-group"><label for="addUploadedBy">업로드한 사람</label><input type="text" id="addUploadedBy" placeholder="이름 입력"></div>
+<div class="objective-text">활성 리서치 질문과 정규화 지표 목록을 기준으로 본문에 명시된 지표와 객관 사실만 추출합니다. 저장 전 검토 화면에서 확정해야 메인 데이터에 반영됩니다.</div>
+<div class="form-error hidden" id="addError" role="alert"></div>
+<div class="modal-actions"><button class="btn-ghost" onclick="closeModal('addOverlay')">취소</button><button class="btn-ghost hidden" id="exampleBtn" onclick="showExample()">예시 결과 보기</button><button class="btn-primary" id="analyzeBtn" onclick="analyzeArticle()">AI 분석</button></div></div></div>
+<div class="modal-overlay" id="reviewOverlay"><div class="modal wide"><span class="close-x" onclick="closeModal('reviewOverlay')">x</span><div id="reviewContent"></div></div></div>
+<div class="modal-overlay" id="widgetPickerOverlay"><div class="modal"><span class="close-x" onclick="closeModal('widgetPickerOverlay')">x</span><h3>위젯 추가</h3><div id="widgetPickerContent"></div></div></div>
+<div class="modal-overlay" id="metricArticlesOverlay"><div class="modal wide"><span class="close-x" onclick="closeModal('metricArticlesOverlay')">x</span><div id="metricArticlesContent"></div></div></div>
+<div class="modal-overlay" id="infoOverlay"><div class="modal"><span class="close-x" onclick="closeModal('infoOverlay')">x</span><div id="infoContent"></div></div></div>
+<script src="./data.js"></script>
+<script src="./analysis.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
